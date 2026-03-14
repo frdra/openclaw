@@ -166,6 +166,8 @@ export function createFollowupRunner(params: {
             agentId: queued.run.agentId,
             sessionKey: queued.run.sessionKey,
           }),
+          attemptTimeoutMs:
+            (queued.run.config?.agents?.defaults?.fallbackAttemptTimeoutSeconds ?? 120) * 1000,
           run: async (provider, model, runOptions) => {
             const authProfile = resolveRunAuthProfile(queued.run, provider);
             const result = await runEmbeddedPiAgent({

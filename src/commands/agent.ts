@@ -1107,6 +1107,7 @@ async function agentCommandInternal(
         runId,
         agentDir,
         fallbacksOverride: effectiveFallbacksOverride,
+        attemptTimeoutMs: (cfg?.agents?.defaults?.fallbackAttemptTimeoutSeconds ?? 120) * 1000,
         run: (providerOverride, modelOverride, runOptions) => {
           const isFallbackRetry = fallbackAttemptIndex > 0;
           fallbackAttemptIndex += 1;
