@@ -847,3 +847,8 @@ export type {
   TextToSpeechRequest,
   TextToSpeechResult,
 } from "../plugins/types.js";
+export type {
+  PluginImageDescriptionRequest,
+  PluginAudioTranscriptionRequest,
+  PluginVideoDescriptionRequest,
+} from "../plugins/types.js";

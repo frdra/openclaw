@@ -57,5 +57,5 @@ export async function buildTtsProviderRegistryAsync(
 }
 
 export function getTtsProvider(id: string, registry: TtsProviderRegistry): TtsProvider | undefined {
-  return registry.get(id.toLowerCase());
+  return registry.get(normalizeProviderId(id));
 }

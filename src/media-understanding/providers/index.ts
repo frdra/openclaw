@@ -100,13 +100,12 @@ export function buildMediaUnderstandingRegistry(
     for (const [key, provider] of Object.entries(overrides)) {
       const normalizedKey = normalizeMediaProviderId(key);
       const existing = registry.get(normalizedKey);
+      // For overrides, replace capabilities (not union) to allow narrowing/disabling
       const merged = existing
         ? {
             ...existing,
             ...provider,
-            capabilities: provider.capabilities
-              ? [...new Set([...(existing.capabilities || []), ...provider.capabilities])]
-              : existing.capabilities,
+            capabilities: provider.capabilities ?? existing.capabilities,
           }
         : provider;
       registry.set(normalizedKey, merged);

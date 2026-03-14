@@ -339,6 +339,53 @@ export {
   type TextToSpeechResult,
 } from "../media-understanding/types.js";
 
+// Plugin-specific request types (used by plugin callbacks)
+// =============================================================================
+
+export type PluginImageDescriptionRequest = {
+  buffer: Buffer;
+  fileName: string;
+  mime?: string;
+  model: string;
+  provider: string;
+  prompt?: string;
+  maxTokens?: number;
+  timeoutMs: number;
+  profile?: string;
+  preferredProfile?: string;
+  agentDir: string;
+  apiKey: string;
+  baseUrl?: string;
+  headers?: Record<string, string>;
+  fetchFn?: typeof fetch;
+};
+
+export type PluginAudioTranscriptionRequest = {
+  buffer: Buffer;
+  fileName: string;
+  mime?: string;
+  model?: string;
+  language?: string;
+  timeoutMs: number;
+  apiKey: string;
+  baseUrl?: string;
+  headers?: Record<string, string>;
+  fetchFn?: typeof fetch;
+};
+
+export type PluginVideoDescriptionRequest = {
+  buffer: Buffer;
+  fileName: string;
+  mime?: string;
+  model: string;
+  prompt?: string;
+  timeoutMs: number;
+  apiKey: string;
+  baseUrl?: string;
+  headers?: Record<string, string>;
+  fetchFn?: typeof fetch;
+};
+
 export type OpenClawPluginGatewayMethod = {
   method: string;
   handler: GatewayRequestHandler;
