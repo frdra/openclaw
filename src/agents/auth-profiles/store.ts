@@ -465,6 +465,20 @@ export function ensureAuthProfileStore(
 ): AuthProfileStore {
   const runtimeStore = resolveRuntimeAuthProfileStore(agentDir);
   if (runtimeStore) {
+    // Refresh the order field from disk so that external changes (e.g., CLI
+    // `auth-order set`) are not silently overwritten when the gateway persists
+    // other store updates.  resolveRuntimeAuthProfileStore() returns a clone,
+    // so this mutation does not affect the cached snapshot.  See #45516.
+    const diskStore = loadCoercedStore(resolveAuthStorePath(agentDir));
+    if (diskStore) {
+      if (agentDir && resolveRuntimeStoreKey(agentDir) !== resolveRuntimeStoreKey(undefined)) {
+        // Re-merge: keep main-store order entries alongside the fresh agent disk order.
+        const mainSnap = runtimeAuthStoreSnapshots.get(resolveRuntimeStoreKey(undefined));
+        runtimeStore.order = mergeRecord(mainSnap?.order, diskStore.order);
+      } else {
+        runtimeStore.order = diskStore.order;
+      }
+    }
     return runtimeStore;
   }
 
