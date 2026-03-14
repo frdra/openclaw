@@ -583,14 +583,7 @@ function resolveTtsRequestSetup(params: {
   cfg: OpenClawConfig;
   prefsPath?: string;
   providerOverride?: TtsProvider;
-}):
-  | {
-      config: ResolvedTtsConfig;
-      providers: TtsProvider[];
-    }
-  | {
-      error: string;
-    } {
+}): { config: ResolvedTtsConfig } | { error: string } {
   const config = resolveTtsConfig(params.cfg);
   if (params.text.length > config.maxTextLength) {
     return {
@@ -598,11 +591,8 @@ function resolveTtsRequestSetup(params: {
     };
   }
 
-  const userProvider = getTtsProvider(config, params.prefsPath ?? resolveTtsPrefsPath(config));
-  const provider = params.providerOverride ?? userProvider;
   return {
     config,
-    providers: resolveTtsProviderOrder(provider),
   };
 }
 

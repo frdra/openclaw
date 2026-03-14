@@ -367,7 +367,7 @@ export type PluginAudioTranscriptionRequest = {
   model?: string;
   language?: string;
   prompt?: string;
-  query?: Record<string, unknown>;
+  query?: Record<string, string | number | boolean>;
   timeoutMs: number;
   apiKey: string;
   baseUrl?: string;

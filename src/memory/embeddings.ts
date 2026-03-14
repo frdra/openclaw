@@ -331,9 +331,14 @@ export async function createEmbeddingProvider(
       const { provider, client } = await createMistralEmbeddingProvider(options);
       return { provider, mistral: client };
     }
-    // Default to openai for unknown IDs
-    const { provider, client } = await createOpenAiEmbeddingProvider(options);
-    return { provider, openAi: client };
+    if (id === "openai") {
+      const { provider, client } = await createOpenAiEmbeddingProvider(options);
+      return { provider, openAi: client };
+    }
+    // Unknown ID and not a plugin – surface a clear error
+    throw new Error(
+      `Unknown embedding provider "${id}". Check your configuration or ensure the plugin that provides this ID is loaded.`,
+    );
   };
 
   const formatPrimaryError = (err: unknown, provider: string) =>
