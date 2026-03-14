@@ -39,8 +39,8 @@ export type EmbeddingProvider = {
 };
 
 export type EmbeddingProviderId = "openai" | "local" | "gemini" | "voyage" | "mistral" | "ollama";
-export type EmbeddingProviderRequest = EmbeddingProviderId | "auto";
-export type EmbeddingProviderFallback = EmbeddingProviderId | "none";
+export type EmbeddingProviderRequest = string; // Allows built-in IDs, "auto", or custom plugin provider IDs
+export type EmbeddingProviderFallback = string; // Allows built-in IDs, "none", or custom plugin provider IDs
 
 // Remote providers considered for auto-selection when provider === "auto".
 // Ollama is intentionally excluded here so that "auto" mode does not
@@ -50,7 +50,7 @@ const REMOTE_EMBEDDING_PROVIDER_IDS = ["openai", "gemini", "voyage", "mistral"] 
 export type EmbeddingProviderResult = {
   provider: EmbeddingProvider | null;
   requestedProvider: EmbeddingProviderRequest;
-  fallbackFrom?: EmbeddingProviderId;
+  fallbackFrom?: string;
   fallbackReason?: string;
   providerUnavailableReason?: string;
   openAi?: OpenAiEmbeddingClient;
@@ -310,7 +310,7 @@ export async function createEmbeddingProvider(
     return { provider: pluginProvider, requestedProvider };
   }
 
-  const createProvider = async (id: EmbeddingProviderId) => {
+  const createProvider = async (id: string) => {
     if (id === "local") {
       const provider = await createLocalEmbeddingProvider(options);
       return { provider };
@@ -331,11 +331,12 @@ export async function createEmbeddingProvider(
       const { provider, client } = await createMistralEmbeddingProvider(options);
       return { provider, mistral: client };
     }
+    // Default to openai for unknown IDs
     const { provider, client } = await createOpenAiEmbeddingProvider(options);
     return { provider, openAi: client };
   };
 
-  const formatPrimaryError = (err: unknown, provider: EmbeddingProviderId) =>
+  const formatPrimaryError = (err: unknown, provider: string) =>
     provider === "local" ? formatLocalSetupError(err) : formatErrorMessage(err);
 
   if (requestedProvider === "auto") {
