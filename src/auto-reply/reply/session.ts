@@ -367,9 +367,15 @@ export async function initSessionState(params: {
       persistedVerbose = entry.verboseLevel;
       persistedReasoning = entry.reasoningLevel;
       persistedTtsAuto = entry.ttsAuto;
+      persistedLabel = entry.label;
+    }
+    // Always preserve model/provider overrides from the entry if present.
+    // Subagent spawns write modelOverride via sessions.patch before the first
+    // message, but resetTriggered is false for subagents — without this guard
+    // the override would be silently discarded (#40159).
+    if (entry) {
       persistedModelOverride = entry.modelOverride;
       persistedProviderOverride = entry.providerOverride;
-      persistedLabel = entry.label;
     }
   }
 
