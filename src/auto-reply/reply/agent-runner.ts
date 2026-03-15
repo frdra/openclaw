@@ -212,6 +212,7 @@ export async function runReplyAgent(params: {
 
   if (activeRunQueueAction === "drop") {
     typing.cleanup();
+    opts?.onIntentionalSilence?.();
     return undefined;
   }
 
@@ -219,6 +220,7 @@ export async function runReplyAgent(params: {
     enqueueFollowupRun(queueKey, followupRun, resolvedQueue);
     await touchActiveSessionEntry();
     typing.cleanup();
+    opts?.onIntentionalSilence?.();
     return undefined;
   }
 
