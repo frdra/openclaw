@@ -3457,7 +3457,7 @@
 }
 
 .cmd-palette__item--active {
-  background: color-mix(in srgb, var(--bg-hover) 84%, #000);
+  background: color-mix(in srgb, var(--bg-hover) 96%, #000);
 }
 
 .cmd-palette__item .nav-item__icon {
