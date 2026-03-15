@@ -179,6 +179,9 @@ function buildImageContext(
     content.push({ type: "image", data: img.base64, mimeType: img.mimeType });
   }
   return {
+    // Populate systemPrompt so that providers requiring top-level instructions
+    // (e.g. OpenAI Codex via Responses API) receive it alongside the user message.
+    systemPrompt: prompt,
     messages: [
       {
         role: "user",
