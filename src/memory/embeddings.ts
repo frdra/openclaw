@@ -22,6 +22,7 @@ import { createOllamaEmbeddingProvider, type OllamaEmbeddingClient } from "./emb
 import { createOpenAiEmbeddingProvider, type OpenAiEmbeddingClient } from "./embeddings-openai.js";
 import { createVoyageEmbeddingProvider, type VoyageEmbeddingClient } from "./embeddings-voyage.js";
 import { importNodeLlamaCpp } from "./node-llama.js";
+import { resolveMemorySecretInputString } from "./secret-input.js";
 
 export type { GeminiEmbeddingClient } from "./embeddings-gemini.js";
 export type { MistralEmbeddingClient } from "./embeddings-mistral.js";
@@ -210,6 +211,11 @@ function getPluginEmbeddingProvidersSync(
         return undefined;
       }
       const normalizedId = normalizeProviderId(p.id);
+      const resolvedApiKey = resolveMemorySecretInputString({
+        value: options.remote?.apiKey,
+        path: "agents.*.memorySearch.remote.apiKey",
+      });
+      const apiKey = resolvedApiKey ?? "";
       return {
         id: normalizedId,
         model: options.model,
@@ -218,7 +224,7 @@ function getPluginEmbeddingProvidersSync(
             const result = await embedFn({
               text,
               model: options.model,
-              apiKey: typeof options.remote?.apiKey === "string" ? options.remote.apiKey : "",
+              apiKey,
               baseUrl: options.remote?.baseUrl,
               headers: options.remote?.headers,
               timeoutMs: getEmbeddingTimeout(options),
@@ -230,7 +236,7 @@ function getPluginEmbeddingProvidersSync(
             const result = await embedBatchFn({
               texts: [text],
               model: options.model,
-              apiKey: typeof options.remote?.apiKey === "string" ? options.remote.apiKey : "",
+              apiKey,
               baseUrl: options.remote?.baseUrl,
               headers: options.remote?.headers,
               timeoutMs: getEmbeddingTimeout(options),
@@ -251,7 +257,7 @@ function getPluginEmbeddingProvidersSync(
             const result = await embedBatchFn({
               texts,
               model: options.model,
-              apiKey: typeof options.remote?.apiKey === "string" ? options.remote.apiKey : "",
+              apiKey,
               baseUrl: options.remote?.baseUrl,
               headers: options.remote?.headers,
               timeoutMs: getEmbeddingTimeout(options),
@@ -269,7 +275,7 @@ function getPluginEmbeddingProvidersSync(
               const result = await embedFn({
                 text,
                 model: options.model,
-                apiKey: typeof options.remote?.apiKey === "string" ? options.remote.apiKey : "",
+                apiKey,
                 baseUrl: options.remote?.baseUrl,
                 headers: options.remote?.headers,
                 timeoutMs: getEmbeddingTimeout(options),

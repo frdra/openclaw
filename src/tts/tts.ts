@@ -687,8 +687,12 @@ export async function textToSpeech(params: {
           voiceCompatible: isVoiceCompatibleAudio({ fileName: audioPath }),
         };
       } catch (err) {
+        const isBuiltin = builtinSet.has(provider.toLowerCase());
         errors.push(formatTtsProviderError(provider, err));
-        continue;
+        if (!isBuiltin) {
+          continue;
+        }
+        // Fall through to try built-in for same provider
       }
     }
     const providerStart = Date.now();
