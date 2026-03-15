@@ -189,8 +189,15 @@ export async function noteSecurityWarnings(cfg: OpenClawConfig) {
     if (!plugin.security) {
       continue;
     }
-    const { defaultAccountId, account, enabled, configured } =
-      await resolveDefaultChannelAccountContext(plugin, cfg);
+    let ctx: Awaited<ReturnType<typeof resolveDefaultChannelAccountContext>>;
+    try {
+      ctx = await resolveDefaultChannelAccountContext(plugin, cfg);
+    } catch {
+      // Unresolved SecretRefs (e.g. env-based tokens) are expected in
+      // read-only doctor flows — skip the plugin instead of crashing.
+      continue;
+    }
+    const { defaultAccountId, account, enabled, configured } = ctx;
     if (!enabled) {
       continue;
     }
