@@ -340,6 +340,7 @@ async function resolveProviderExecutionAuth(params: {
   cfg: OpenClawConfig;
   entry: MediaUnderstandingModelConfig;
   agentDir?: string;
+  requireApiKey?: boolean;
 }) {
   const auth = await resolveApiKeyForProvider({
     provider: params.providerId,
@@ -348,10 +349,14 @@ async function resolveProviderExecutionAuth(params: {
     preferredProfile: params.entry.preferredProfile,
     agentDir: params.agentDir,
   });
+  // Default to not requiring API key - let providers handle missing keys themselves
+  // This allows plugin providers (like local engines) to work without API keys
+  const requireKey = params.requireApiKey !== undefined ? params.requireApiKey : false;
+  const primaryKey = requireKey ? requireApiKey(auth, params.providerId) : (auth.apiKey ?? "");
   return {
     apiKeys: collectProviderApiKeysForExecution({
       provider: params.providerId,
-      primaryApiKey: requireApiKey(auth, params.providerId),
+      primaryApiKey: primaryKey,
     }),
     providerConfig: params.cfg.models?.providers?.[params.providerId],
   };
@@ -363,12 +368,14 @@ async function resolveProviderExecutionContext(params: {
   entry: MediaUnderstandingModelConfig;
   config?: MediaUnderstandingConfig;
   agentDir?: string;
+  requireApiKey?: boolean;
 }) {
   const { apiKeys, providerConfig } = await resolveProviderExecutionAuth({
     providerId: params.providerId,
     cfg: params.cfg,
     entry: params.entry,
     agentDir: params.agentDir,
+    requireApiKey: params.requireApiKey,
   });
   const baseUrl = params.entry.baseUrl ?? params.config?.baseUrl ?? providerConfig?.baseUrl;
   const mergedHeaders = {
@@ -467,12 +474,14 @@ export async function runProviderEntry(params: {
     let result: { text: string; model?: string };
 
     // Get auth for all providers (built-in and plugins)
+    // Don't require API key for plugins (they may be local engines without auth)
     const imageAuth = await resolveProviderExecutionContext({
       providerId,
       cfg,
       entry,
       config: params.config,
       agentDir: params.agentDir,
+      requireApiKey: !isPluginProvider,
     });
 
     if (isPluginProvider && provider?.describeImage) {
