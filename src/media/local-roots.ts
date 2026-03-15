@@ -1,3 +1,4 @@
+import os from "node:os";
 import path from "node:path";
 import { resolveAgentWorkspaceDir } from "../agents/agent-scope.js";
 import type { OpenClawConfig } from "../config/config.js";
@@ -23,13 +24,24 @@ function buildMediaLocalRoots(
 ): string[] {
   const resolvedStateDir = path.resolve(stateDir);
   const preferredTmpDir = options.preferredTmpDir ?? resolveCachedPreferredTmpDir();
-  return [
+  const roots = [
     preferredTmpDir,
     path.join(resolvedStateDir, "media"),
     path.join(resolvedStateDir, "agents"),
     path.join(resolvedStateDir, "workspace"),
     path.join(resolvedStateDir, "sandboxes"),
   ];
+  // On macOS, /tmp is a symlink to /private/tmp, but os.tmpdir() returns
+  // /var/folders/.../T. Add /private/tmp so clipboard screenshots and other
+  // files saved to /tmp are accessible by media tools.
+  if (process.platform === "darwin") {
+    const privateTmp = "/private/tmp";
+    const osTmp = os.tmpdir();
+    if (osTmp !== privateTmp && !roots.includes(privateTmp)) {
+      roots.push(privateTmp);
+    }
+  }
+  return roots;
 }
 
 export function getDefaultMediaLocalRoots(): readonly string[] {
