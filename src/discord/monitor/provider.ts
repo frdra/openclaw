@@ -687,6 +687,7 @@ export async function monitorDiscordProvider(opts: MonitorDiscordOpts = {}) {
       abortSignal: opts.abortSignal,
       workerRunTimeoutMs: discordCfg.inboundWorker?.runTimeoutMs,
       botUserId,
+      botUserName,
       guildHistories,
       historyLimit,
       mediaMaxBytes,

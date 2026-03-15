@@ -2,10 +2,18 @@ import { ChannelType } from "@buape/carbon";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const transcribeFirstAudioMock = vi.hoisted(() => vi.fn());
+const loadConfigMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../../media-understanding/audio-preflight.js", () => ({
   transcribeFirstAudio: (...args: unknown[]) => transcribeFirstAudioMock(...args),
 }));
+vi.mock("../../config/config.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../config/config.js")>();
+  return {
+    ...actual,
+    loadConfig: loadConfigMock,
+  };
+});
 import {
   __testing as sessionBindingTesting,
   registerSessionBindingAdapter,
@@ -115,6 +123,219 @@ describe("preflightDiscordMessage", () => {
   beforeEach(() => {
     sessionBindingTesting.resetSessionBindingAdaptersForTests();
     transcribeFirstAudioMock.mockReset();
+    loadConfigMock.mockReset();
+    loadConfigMock.mockReturnValue({});
+  });
+
+  it("allows an explicitly mentioned alternate bot account to route via its account binding", async () => {
+    const channelId = "channel-polymarket";
+    const guildId = "guild-1";
+    const cfg = {
+      agents: {
+        list: [
+          {
+            id: "main",
+            name: "Kakashi",
+            workspace: "/tmp/main-workspace",
+            agentDir: "/tmp/main-agent",
+          },
+          {
+            id: "monitor",
+            name: "Hinata",
+            workspace: "/tmp/monitor-workspace",
+            agentDir: "/tmp/monitor-agent",
+          },
+        ],
+      },
+      bindings: [
+        {
+          agentId: "main",
+          match: {
+            channel: "discord",
+            accountId: "default",
+            guildId,
+            peer: {
+              kind: "channel",
+              id: channelId,
+            },
+          },
+        },
+        {
+          agentId: "monitor",
+          match: {
+            channel: "discord",
+            accountId: "notifier",
+          },
+        },
+      ],
+      session: {
+        mainKey: "main",
+        scope: "per-sender",
+      },
+    } as import("../../config/config.js").OpenClawConfig;
+    loadConfigMock.mockReturnValue(cfg);
+
+    const client = {
+      fetchChannel: async (id: string) => {
+        if (id === channelId) {
+          return {
+            id: channelId,
+            type: ChannelType.GuildText,
+            name: "polymarket",
+          };
+        }
+        return null;
+      },
+    } as unknown as DiscordClient;
+    const message = {
+      id: "m-explicit-alt-bot",
+      content: "<@notifier-bot> hello",
+      timestamp: new Date().toISOString(),
+      channelId,
+      attachments: [],
+      mentionedUsers: [{ id: "notifier-bot" }],
+      mentionedRoles: [],
+      mentionedEveryone: false,
+      author: {
+        id: "user-1",
+        bot: false,
+        username: "aphrodite44444",
+      },
+    } as unknown as import("@buape/carbon").Message;
+
+    const result = await preflightDiscordMessage({
+      ...createPreflightArgs({
+        cfg,
+        discordConfig: {
+          allowBots: true,
+        } as DiscordConfig,
+        data: {
+          channel_id: channelId,
+          guild_id: guildId,
+          guild: {
+            id: guildId,
+            name: "Guild One",
+          },
+          author: message.author,
+          message,
+        } as unknown as DiscordMessageEvent,
+        client,
+      }),
+      accountId: "notifier",
+      botUserId: "notifier-bot",
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.route.agentId).toBe("monitor");
+    expect(result?.route.accountId).toBe("notifier");
+    expect(result?.route.matchedBy).toBe("binding.account");
+    expect(result?.wasMentioned).toBe(true);
+  });
+
+  it("allows a text mention of the alternate bot name to route via its account binding", async () => {
+    const channelId = "channel-yelp";
+    const guildId = "guild-1";
+    const cfg = {
+      agents: {
+        list: [
+          {
+            id: "main",
+            name: "Kakashi",
+            workspace: "/tmp/main-workspace",
+            agentDir: "/tmp/main-agent",
+          },
+          {
+            id: "monitor",
+            name: "Hinata",
+            workspace: "/tmp/monitor-workspace",
+            agentDir: "/tmp/monitor-agent",
+          },
+        ],
+      },
+      bindings: [
+        {
+          agentId: "monitor",
+          match: {
+            channel: "discord",
+            accountId: "notifier",
+            guildId,
+            peer: {
+              kind: "channel",
+              id: channelId,
+            },
+          },
+        },
+        {
+          agentId: "main",
+          match: {
+            channel: "discord",
+            accountId: "default",
+          },
+        },
+      ],
+      session: {
+        mainKey: "main",
+        scope: "per-sender",
+      },
+    } as import("../../config/config.js").OpenClawConfig;
+    loadConfigMock.mockReturnValue(cfg);
+
+    const client = {
+      fetchChannel: async (id: string) => {
+        if (id === channelId) {
+          return {
+            id: channelId,
+            type: ChannelType.GuildText,
+            name: "101-yelp",
+          };
+        }
+        return null;
+      },
+    } as unknown as DiscordClient;
+    const message = {
+      id: "m-text-alt-bot",
+      content: "@旗木卡卡西 你可以说话吗？",
+      timestamp: new Date().toISOString(),
+      channelId,
+      attachments: [],
+      mentionedUsers: [],
+      mentionedRoles: [],
+      mentionedEveryone: false,
+      author: {
+        id: "user-1",
+        bot: false,
+        username: "aphrodite44444",
+      },
+    } as unknown as import("@buape/carbon").Message;
+
+    const result = await preflightDiscordMessage({
+      ...createPreflightArgs({
+        cfg,
+        discordConfig: {
+          allowBots: true,
+        } as DiscordConfig,
+        data: {
+          channel_id: channelId,
+          guild_id: guildId,
+          guild: {
+            id: guildId,
+            name: "Guild One",
+          },
+          author: message.author,
+          message,
+        } as unknown as DiscordMessageEvent,
+        client,
+      }),
+      accountId: "default",
+      botUserId: "kakashi-bot",
+      botUserName: "旗木卡卡西",
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.route.agentId).toBe("main");
+    expect(result?.route.accountId).toBe("default");
+    expect(result?.route.matchedBy).toBe("binding.account");
+    expect(result?.wasMentioned).toBe(true);
   });
 
   it("drops bound-thread bot system messages to prevent ACP self-loop", async () => {
