@@ -13,6 +13,12 @@ import {
 
 const getCore = () => getMatrixRuntime();
 
+export function extractMatrixMentions(body: string): string[] {
+  const mentionPattern = /@[a-zA-Z0-9._=/\-]+:[a-zA-Z0-9.\-]+/g;
+  const matches = body.match(mentionPattern);
+  return matches ? [...new Set(matches)] : [];
+}
+
 export function buildTextContent(body: string, relation?: MatrixRelation): MatrixTextContent {
   const content: MatrixTextContent = relation
     ? {
@@ -24,6 +30,10 @@ export function buildTextContent(body: string, relation?: MatrixRelation): Matri
         msgtype: MsgType.Text,
         body,
       };
+  const mentions = extractMatrixMentions(body);
+  if (mentions.length > 0) {
+    content["m.mentions"] = { user_ids: mentions };
+  }
   applyMatrixFormatting(content, body);
   return content;
 }
