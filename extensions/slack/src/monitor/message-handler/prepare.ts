@@ -26,9 +26,14 @@ import { resolveMentionGatingWithBypass } from "../../../../../src/channels/ment
 import { recordInboundSession } from "../../../../../src/channels/session.js";
 import { readSessionUpdatedAt, resolveStorePath } from "../../../../../src/config/sessions.js";
 import { logVerbose, shouldLogVerbose } from "../../../../../src/globals.js";
+import { getSessionBindingService } from "../../../../../src/infra/outbound/session-binding-service.js";
 import { enqueueSystemEvent } from "../../../../../src/infra/system-events.js";
 import { resolveAgentRoute } from "../../../../../src/routing/resolve-route.js";
-import { resolveThreadSessionKeys } from "../../../../../src/routing/session-key.js";
+import {
+  buildAgentMainSessionKey,
+  resolveAgentIdFromSessionKey,
+  resolveThreadSessionKeys,
+} from "../../../../../src/routing/session-key.js";
 import { resolvePinnedMainDmOwnerFromAllowlist } from "../../../../../src/security/dm-policy-shared.js";
 import { resolveSlackReplyToMode, type ResolvedSlackAccount } from "../../accounts.js";
 import { reactSlackMessage } from "../../actions.js";
@@ -353,7 +358,7 @@ export async function prepareSlackMessage(params: {
     isRoom,
     isRoomish,
   });
-  const {
+  let {
     route,
     replyToMode,
     threadContext,
@@ -363,6 +368,42 @@ export async function prepareSlackMessage(params: {
     sessionKey,
     historyKey,
   } = routing;
+
+  // Check for ACP/subagent thread binding — if this thread is bound, override routing.
+  let isBoundThreadSession = false;
+  let boundThreadBindingId: string | undefined;
+  if (threadTs) {
+    const threadBinding = getSessionBindingService().resolveByConversation({
+      channel: "slack",
+      accountId: account.accountId,
+      conversationId: threadTs,
+      parentConversationId: message.channel,
+    });
+    if (threadBinding) {
+      const boundSessionKey = threadBinding.targetSessionKey?.trim();
+      if (boundSessionKey) {
+        isBoundThreadSession = true;
+        boundThreadBindingId = threadBinding.bindingId;
+        sessionKey = boundSessionKey;
+        const boundAgentId = resolveAgentIdFromSessionKey(boundSessionKey);
+        const resolvedAgentId = boundAgentId ?? route.agentId;
+        route = {
+          ...route,
+          sessionKey: boundSessionKey,
+          agentId: resolvedAgentId,
+          mainSessionKey: boundAgentId
+            ? buildAgentMainSessionKey({ agentId: resolvedAgentId })
+            : route.mainSessionKey,
+        };
+      }
+    }
+  }
+
+  // Drop bot-authored system messages in bound threads to avoid echo loops.
+  if (isBoundThreadSession && conversation.isBotMessage) {
+    logVerbose(`slack: drop bound-thread bot message ${message.bot_id ?? "unknown"}`);
+    return null;
+  }
 
   const mentionRegexes = resolveCachedMentionRegexes(ctx, route.agentId);
   const hasAnyMention = /<@[^>]+>/.test(message.text ?? "");
@@ -469,9 +510,11 @@ export async function prepareSlackMessage(params: {
     return null;
   }
 
-  const shouldRequireMention = isRoom
+  const shouldRequireMentionByConfig = isRoom
     ? (channelConfig?.requireMention ?? ctx.defaultRequireMention)
     : false;
+  // Bound thread sessions bypass mention gating — all messages go to the bound session.
+  const shouldRequireMention = isBoundThreadSession ? false : shouldRequireMentionByConfig;
 
   // Allow "control commands" to bypass mention gating if sender is authorized.
   const canDetectMention = Boolean(ctx.botUserId) || mentionRegexes.length > 0;
@@ -705,6 +748,8 @@ export async function prepareSlackMessage(params: {
     ReplyToId: threadContext.replyToId,
     // Preserve thread context for routed tool notifications.
     MessageThreadId: threadContext.messageThreadId,
+    // Slack thread parent is always the channel id (including DM channels).
+    ThreadParentId: isThreadReply ? message.channel : undefined,
     ParentSessionKey: threadKeys.parentSessionKey,
     // Only include thread starter body for NEW sessions (existing sessions already have it in their transcript)
     ThreadStarterBody: !threadSessionPreviousTimestamp ? threadStarterBody : undefined,
@@ -729,6 +774,7 @@ export async function prepareSlackMessage(params: {
     OriginatingChannel: "slack" as const,
     OriginatingTo: slackTo,
     NativeChannelId: message.channel,
+    OriginatingConversationId: message.channel,
   }) satisfies FinalizedMsgContext;
   const pinnedMainDmOwner = isDirectMessage
     ? resolvePinnedMainDmOwnerFromAllowlist({
@@ -778,6 +824,12 @@ export async function prepareSlackMessage(params: {
   const replyTarget = ctxPayload.To ?? undefined;
   if (!replyTarget) {
     return null;
+  }
+
+  // Touch bound thread binding for activity tracking only after all auth checks pass,
+  // so unauthorized/bot traffic doesn't keep bindings alive.
+  if (boundThreadBindingId) {
+    getSessionBindingService().touch(boundThreadBindingId);
   }
 
   if (shouldLogVerbose()) {
