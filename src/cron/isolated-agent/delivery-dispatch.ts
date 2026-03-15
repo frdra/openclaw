@@ -551,6 +551,29 @@ export async function dispatchCronDelivery(
     // an actual channel send instead of internal announce routing.
     const useDirectDelivery =
       params.deliveryPayloadHasStructuredContent || params.resolvedDelivery.threadId != null;
+
+    // Suppress NO_REPLY for direct delivery (thread/structured content) where
+    // there is no descendant finalization step.  For the text delivery path,
+    // let the flow continue to finalizeTextDelivery which waits for active
+    // descendants that may produce real output.
+    if (useDirectDelivery && synthesizedText?.toUpperCase() === SILENT_REPLY_TOKEN.toUpperCase()) {
+      return {
+        result: params.withRunSession({
+          status: "ok",
+          summary,
+          outputText,
+          delivered: true,
+          ...params.telemetry,
+        }),
+        delivered,
+        deliveryAttempted,
+        summary,
+        outputText,
+        synthesizedText,
+        deliveryPayloads,
+      };
+    }
+
     if (useDirectDelivery) {
       const directResult = await deliverViaDirect(params.resolvedDelivery);
       if (directResult) {
@@ -566,6 +589,28 @@ export async function dispatchCronDelivery(
       }
     } else {
       const finalizedTextResult = await finalizeTextDelivery(params.resolvedDelivery);
+      // After finalization (which waits for descendants), suppress NO_REPLY
+      // if no descendant produced real output.
+      if (
+        finalizedTextResult &&
+        synthesizedText?.toUpperCase() === SILENT_REPLY_TOKEN.toUpperCase()
+      ) {
+        return {
+          result: params.withRunSession({
+            status: "ok",
+            summary,
+            outputText,
+            delivered: true,
+            ...params.telemetry,
+          }),
+          delivered,
+          deliveryAttempted,
+          summary,
+          outputText,
+          synthesizedText,
+          deliveryPayloads,
+        };
+      }
       if (finalizedTextResult) {
         return {
           result: finalizedTextResult,
