@@ -98,7 +98,22 @@ function buildTimeSection(params: { userTimezone?: string }) {
   if (!params.userTimezone) {
     return [];
   }
-  return ["## Current Date & Time", `Time zone: ${params.userTimezone}`, ""];
+  try {
+    const now = new Date();
+    const formatted = now.toLocaleString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: params.userTimezone,
+      timeZoneName: "short",
+    });
+    return ["## Current Date & Time", `${formatted} (${params.userTimezone})`, ""];
+  } catch {
+    return ["## Current Date & Time", `Time zone: ${params.userTimezone}`, ""];
+  }
 }
 
 function buildReplyTagsSection(isMinimal: boolean) {
