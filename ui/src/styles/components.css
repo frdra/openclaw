@@ -3452,9 +3452,12 @@
   transition: background var(--duration-fast) ease;
 }
 
-.cmd-palette__item:hover,
+.cmd-palette__item:hover {
+  background: color-mix(in srgb, var(--bg-hover) 92%, #fff);
+}
+
 .cmd-palette__item--active {
-  background: var(--bg-hover);
+  background: color-mix(in srgb, var(--bg-hover) 96%, #000);
 }
 
 .cmd-palette__item .nav-item__icon {
