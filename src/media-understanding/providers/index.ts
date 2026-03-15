@@ -50,11 +50,13 @@ function getPluginMediaProviders(): Record<string, MediaUnderstandingProvider> {
     (cap): cap is MediaUnderstandingCapability =>
       cap === "audio" || cap === "image" || cap === "video",
     (p: PluginProviderEntry) => {
-      const capabilitiesList = p.capabilities;
-      const capabilities = capabilitiesList
-        ?.map(mapMediaCapability)
+      if (!p.capabilities) {
+        return undefined;
+      }
+      const capabilities = p.capabilities
+        .map(mapMediaCapability)
         .filter((c): c is MediaUnderstandingCapability => c !== undefined);
-      const hasMediaCapabilities = capabilities && capabilities.length > 0;
+      const hasMediaCapabilities = capabilities.length > 0;
 
       if (!hasMediaCapabilities) {
         return undefined;

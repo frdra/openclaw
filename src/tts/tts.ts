@@ -550,6 +550,18 @@ function resolveTtsProviderHeaders(
   return Object.keys(sanitized).length > 0 ? sanitized : undefined;
 }
 
+function resolveTtsProviderBaseUrl(
+  config: ResolvedTtsConfig,
+  cfg: OpenClawConfig,
+  provider: string,
+): string | undefined {
+  const configBaseUrl = config[provider as keyof typeof config] as { baseUrl?: string } | undefined;
+  if (configBaseUrl?.baseUrl) {
+    return configBaseUrl.baseUrl;
+  }
+  return cfg.models?.providers?.[provider]?.baseUrl;
+}
+
 export const TTS_PROVIDERS = ["openai", "elevenlabs", "edge"] as const;
 
 export function resolveTtsProviderOrder(primary: TtsProvider): TtsProvider[] {
@@ -648,6 +660,7 @@ export async function textToSpeech(params: {
         const apiKey = resolveTtsApiKey(config, provider) ?? "";
         const fetchFn = resolveProxyFetchFromEnv();
         const headers = resolveTtsProviderHeaders(params.cfg, provider);
+        const baseUrl = resolveTtsProviderBaseUrl(config, params.cfg, provider);
         const allOverrides = params.overrides as Record<string, unknown> | undefined;
         const providerOverrides = allOverrides?.[provider] as
           | { model?: string; modelId?: string; voice?: string; voiceId?: string }
@@ -664,6 +677,7 @@ export async function textToSpeech(params: {
           voice: providerOverrides?.voice ?? providerConfig?.voice,
           voiceId: providerOverrides?.voiceId ?? providerConfig?.voiceId,
           apiKey,
+          baseUrl,
           headers,
           fetchFn,
           timeoutMs: config.timeoutMs,
@@ -885,6 +899,7 @@ export async function textToSpeechTelephony(params: {
         const apiKey = resolveTtsApiKey(config, provider) ?? "";
         const fetchFn = resolveProxyFetchFromEnv();
         const headers = resolveTtsProviderHeaders(params.cfg, provider);
+        const baseUrl = resolveTtsProviderBaseUrl(config, params.cfg, provider);
         const providerConfig = config[provider as keyof typeof config] as
           | { model?: string; modelId?: string; voice?: string; voiceId?: string }
           | undefined;
@@ -895,6 +910,7 @@ export async function textToSpeechTelephony(params: {
           voice: providerConfig?.voice,
           voiceId: providerConfig?.voiceId,
           apiKey,
+          baseUrl,
           headers,
           fetchFn,
           timeoutMs: config.timeoutMs,
@@ -934,6 +950,7 @@ export async function textToSpeechTelephony(params: {
         const apiKey = resolveTtsApiKey(config, provider) ?? "";
         const fetchFn = resolveProxyFetchFromEnv();
         const headers = resolveTtsProviderHeaders(params.cfg, provider);
+        const baseUrl = resolveTtsProviderBaseUrl(config, params.cfg, provider);
         const providerConfig = config[provider as keyof typeof config] as
           | { model?: string; voice?: string }
           | undefined;
@@ -942,6 +959,7 @@ export async function textToSpeechTelephony(params: {
           model: providerConfig?.model,
           voice: providerConfig?.voice,
           apiKey,
+          baseUrl,
           headers,
           fetchFn,
           timeoutMs: config.timeoutMs,

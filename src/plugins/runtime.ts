@@ -1,4 +1,3 @@
-import { normalizeProviderId } from "../agents/model-selection.js";
 import { createEmptyPluginRegistry, type PluginRegistry } from "./registry.js";
 
 export type CapabilityFilter<T extends string> = (cap: string) => cap is T;
@@ -11,7 +10,7 @@ export type PluginProviderEntry = {
 
 export type ProviderMapper<T> = (provider: PluginProviderEntry) => T | undefined;
 
-export function getPluginProvidersByCapability<T>(
+export function getPluginProvidersByCapability<T extends { id: string }>(
   capabilityFilter: CapabilityFilter<string>,
   mapper: ProviderMapper<T>,
 ): Record<string, T> {
@@ -29,7 +28,7 @@ export function getPluginProvidersByCapability<T>(
     }
     const mapped = mapper(p);
     if (mapped) {
-      providers[normalizeProviderId(p.id)] = mapped;
+      providers[mapped.id] = mapped;
     }
   }
   return providers;

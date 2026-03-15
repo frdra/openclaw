@@ -446,7 +446,7 @@ export async function runProviderEntry(params: {
   });
 
   // Check if this is a plugin provider by checking the active plugin registry
-  // Use normalizeMediaProviderId (already imported at module level) for media alias rules
+  // Use normalizeMediaProviderId for consistency with the media registry keys
   // This is computed once and used for all capability types (image, audio, video)
   const { getActivePluginRegistry } = await import("../plugins/runtime.js");
   const pluginRegistry = getActivePluginRegistry();

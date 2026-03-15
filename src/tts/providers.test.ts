@@ -7,16 +7,17 @@ import {
 } from "./providers.js";
 
 vi.mock("../plugins/runtime.js", () => ({
-  getPluginProvidersByCapability: vi.fn((capability, mapper) => {
-    // Return a mock plugin provider to test merging
-    if (capability === "tts") {
-      const pluginProvider = {
-        id: "test",
-        textToSpeech: async () => ({ audio: Buffer.from("plugin"), mime: "audio/mp3" }),
-      };
-      return mapper(pluginProvider);
+  getPluginProvidersByCapability: vi.fn((capabilityFilter, mapper) => {
+    const pluginProvider = {
+      id: "test",
+      capabilities: ["tts"],
+      textToSpeech: async () => ({ audio: Buffer.from("plugin"), mime: "audio/mp3" }),
+    };
+    const mapped = mapper(pluginProvider);
+    if (mapped) {
+      return { test: mapped };
     }
-    return undefined;
+    return {};
   }),
 }));
 
