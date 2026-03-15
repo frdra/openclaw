@@ -23,29 +23,33 @@ vi.mock("../plugins/runtime.js", () => ({
 
 describe("TtsProviderRegistry", () => {
   describe("buildTtsProviderRegistry", () => {
-    it("returns empty registry when no overrides provided", () => {
+    it("returns registry with plugin providers when no overrides provided", () => {
       const registry = buildTtsProviderRegistry();
-      expect(registry.size).toBe(0);
+      expect(registry.size).toBe(1);
+      expect(registry.get("test")).toBeDefined();
     });
 
     it("adds providers from overrides", () => {
       const mockProvider: TtsProvider = {
-        id: "test",
+        id: "custom",
         textToSpeech: async () => ({ audio: Buffer.from("test"), mime: "audio/mp3" }),
       };
-      const registry = buildTtsProviderRegistry({ test: mockProvider });
-      expect(registry.get("test")).toBe(mockProvider);
+      const registry = buildTtsProviderRegistry({ custom: mockProvider });
+      expect(registry.get("custom")).toStrictEqual(mockProvider);
     });
 
-    it("merges overrides with same key", () => {
+    it("merges overrides with same key", async () => {
       const provider2: TtsProvider = {
         id: "test",
         textToSpeech: async () => ({ audio: Buffer.from("override"), mime: "audio/mp3" }),
       };
-      // When plugin provider exists and override has same key, override should merge
       const registry = buildTtsProviderRegistry({ test: provider2 });
-      // The override should take precedence (merged)
-      expect(registry.get("test")?.textToSpeech).toBe(provider2.textToSpeech);
+      const result = await registry.get("test")?.textToSpeech({
+        text: "test",
+        apiKey: "",
+        timeoutMs: 1000,
+      });
+      expect(result?.audio.toString()).toBe("override");
     });
   });
 
