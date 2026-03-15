@@ -1,10 +1,24 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildTtsProviderRegistry,
   getTtsProvider,
   type TtsProvider,
   type TtsProviderRegistry,
 } from "./providers.js";
+
+vi.mock("../plugins/runtime.js", () => ({
+  getPluginProvidersByCapability: vi.fn((capability, mapper) => {
+    // Return a mock plugin provider to test merging
+    if (capability === "tts") {
+      const pluginProvider = {
+        id: "test",
+        textToSpeech: async () => ({ audio: Buffer.from("plugin"), mime: "audio/mp3" }),
+      };
+      return mapper(pluginProvider);
+    }
+    return undefined;
+  }),
+}));
 
 describe("TtsProviderRegistry", () => {
   describe("buildTtsProviderRegistry", () => {
@@ -23,17 +37,14 @@ describe("TtsProviderRegistry", () => {
     });
 
     it("merges overrides with same key", () => {
-      const provider1: TtsProvider = {
-        id: "test",
-        textToSpeech: async () => ({ audio: Buffer.from("test1"), mime: "audio/mp3" }),
-      };
       const provider2: TtsProvider = {
         id: "test",
-        textToSpeech: async () => ({ audio: Buffer.from("test2"), mime: "audio/mp3" }),
+        textToSpeech: async () => ({ audio: Buffer.from("override"), mime: "audio/mp3" }),
       };
-      buildTtsProviderRegistry({ test: provider1 });
-      const registry2 = buildTtsProviderRegistry({ test: provider2 });
-      expect(registry2.get("test")?.textToSpeech).toBe(provider2.textToSpeech);
+      // When plugin provider exists and override has same key, override should merge
+      const registry = buildTtsProviderRegistry({ test: provider2 });
+      // The override should take precedence (merged)
+      expect(registry.get("test")?.textToSpeech).toBe(provider2.textToSpeech);
     });
   });
 

@@ -296,6 +296,7 @@ export type ProviderPlugin = {
     apiKey: string;
     baseUrl?: string;
     headers?: Record<string, string>;
+    fetchFn?: typeof fetch;
   }) => Promise<{ text: string; model?: string }>;
   describeVideo?: (req: {
     buffer: Buffer;

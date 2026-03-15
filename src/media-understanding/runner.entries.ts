@@ -568,12 +568,14 @@ export async function runProviderEntry(params: {
     let headers: Record<string, string> | undefined;
 
     // Get auth for all providers (built-in and plugins)
+    // Require API key for built-in, allow plugins without keys (local engines)
     const auth = await resolveProviderExecutionContext({
       providerId,
       cfg,
       entry,
       config: params.config,
       agentDir: params.agentDir,
+      requireApiKey: !isPluginProvider,
     });
     apiKeys = auth.apiKeys;
     baseUrl = auth.baseUrl;
@@ -639,12 +641,14 @@ export async function runProviderEntry(params: {
   let headers: Record<string, string> | undefined;
 
   // Get auth for all providers (built-in and plugins)
+  // Require API key for built-in, allow plugins without keys (local engines)
   const videoAuth = await resolveProviderExecutionContext({
     providerId,
     cfg,
     entry,
     config: params.config,
     agentDir: params.agentDir,
+    requireApiKey: !isPluginProvider,
   });
   apiKeys = videoAuth.apiKeys;
   baseUrl = videoAuth.baseUrl;
