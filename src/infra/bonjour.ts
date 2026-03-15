@@ -40,7 +40,44 @@ function isDisabledByEnv() {
 
 function safeServiceName(name: string) {
   const trimmed = name.trim();
-  return trimmed.length > 0 ? trimmed : "OpenClaw";
+  const baseName = trimmed.length > 0 ? trimmed : "OpenClaw";
+  
+  // Fix for Issue #37705: DNS labels cannot exceed 63 bytes (RFC 1035)
+  // Truncate to 63 bytes, ensuring we don't split UTF-8 multi-byte characters
+  const MAX_LABEL_BYTES = 63;
+  const encoder = new TextEncoder();
+  const encoded = encoder.encode(baseName);
+  
+  if (encoded.length <= MAX_LABEL_BYTES) {
+    return baseName;
+  }
+  
+  // Truncate safely: walk backwards from byte 63 to find a valid UTF-8 boundary.
+  // This avoids U+FFFD heuristics which can misfire on strings that already contain
+  // the replacement character, and guarantees the result re-encodes to ≤ MAX_LABEL_BYTES.
+  const decoder = new TextDecoder("utf-8", { fatal: false });
+  let sliceEnd = MAX_LABEL_BYTES;
+  // Skip back over UTF-8 continuation bytes (10xxxxxx = 0x80–0xBF)
+  while (sliceEnd > 0 && (encoded[sliceEnd] & 0xc0) === 0x80) {
+    sliceEnd--;
+  }
+  // If we stopped on a leading byte of a multi-byte sequence, drop it too
+  if (sliceEnd > 0 && (encoded[sliceEnd] & 0x80) !== 0) {
+    sliceEnd--;
+  }
+  const truncated = decoder.decode(encoded.slice(0, sliceEnd));
+
+  const result = truncated || "OpenClaw";
+  
+  // Log warning if truncation occurred
+  if (result !== baseName) {
+    logWarn(
+      `Bonjour service name truncated from ${encoded.length} bytes to ${MAX_LABEL_BYTES} bytes. ` +
+      `Original: "${baseName}", Truncated: "${result}"`
+    );
+  }
+  
+  return result;
 }
 
 function prettifyInstanceName(name: string) {
