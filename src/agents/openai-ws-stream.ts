@@ -109,6 +109,17 @@ function toNonEmptyString(value: unknown): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+function normalizeOpenAITextVerbosity(value: unknown): "low" | "medium" | "high" | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "low" || normalized === "medium" || normalized === "high") {
+    return normalized;
+  }
+  return undefined;
+}
+
 /** Convert pi-ai content (string | ContentPart[]) to plain text. */
 function contentToText(content: unknown): string {
   if (typeof content === "string") {
@@ -563,6 +574,8 @@ export function createOpenAIWebSocketStreamFn(
             maxTokens?: number;
             topP?: number;
             toolChoice?: unknown;
+            textVerbosity?: string;
+            text_verbosity?: string;
           })
         | undefined;
       const extraParams: Record<string, unknown> = {};
@@ -587,6 +600,16 @@ export function createOpenAIWebSocketStreamFn(
           reasoning.summary = streamOpts.reasoningSummary as string;
         }
         extraParams.reasoning = reasoning;
+      }
+      const textVerbosity = normalizeOpenAITextVerbosity(
+        streamOpts?.textVerbosity ?? streamOpts?.text_verbosity,
+      );
+      if (textVerbosity !== undefined) {
+        const existingText =
+          extraParams.text && typeof extraParams.text === "object"
+            ? (extraParams.text as Record<string, unknown>)
+            : {};
+        extraParams.text = { ...existingText, verbosity: textVerbosity };
       }
 
       // Respect compat.supportsStore — providers like Gemini reject unknown
