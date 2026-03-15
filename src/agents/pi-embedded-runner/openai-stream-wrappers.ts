@@ -262,9 +262,10 @@ export function createOpenAITextVerbosityWrapper(
 ): StreamFn {
   const underlying = baseStreamFn ?? streamSimple;
   return (model, context, options) => {
-    if (model.api !== "openai-responses") {
+    if (model.api !== "openai-responses" && model.api !== "openai-codex-responses") {
       return underlying(model, context, options);
     }
+    const shouldOverrideExistingVerbosity = model.api === "openai-codex-responses";
     const originalOnPayload = options?.onPayload;
     return underlying(model, context, {
       ...options,
@@ -275,7 +276,7 @@ export function createOpenAITextVerbosityWrapper(
             payloadObj.text && typeof payloadObj.text === "object"
               ? (payloadObj.text as Record<string, unknown>)
               : {};
-          if (existingText.verbosity === undefined) {
+          if (shouldOverrideExistingVerbosity || existingText.verbosity === undefined) {
             payloadObj.text = { ...existingText, verbosity };
           }
         }

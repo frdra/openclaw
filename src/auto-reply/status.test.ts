@@ -23,6 +23,14 @@ vi.mock("../plugins/commands.js", () => ({
   listPluginCommands,
 }));
 
+vi.mock("@mariozechner/pi-ai", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@mariozechner/pi-ai")>();
+  return {
+    ...actual,
+    getOAuthProviders: actual.getOAuthProviders ?? (() => []),
+  };
+});
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -111,6 +119,36 @@ describe("buildStatusMessage", () => {
     expect(normalized).toContain("Think: high");
     expect(normalized).toContain("verbose:full");
     expect(normalized).toContain("Reasoning: on");
+  });
+
+  it("shows configured text verbosity for the active model", () => {
+    const text = buildStatusMessage({
+      config: {
+        agents: {
+          defaults: {
+            model: "openai-codex/gpt-5.4",
+            models: {
+              "openai-codex/gpt-5.4": {
+                params: {
+                  textVerbosity: "low",
+                },
+              },
+            },
+          },
+        },
+      } as unknown as OpenClawConfig,
+      agent: {
+        model: "openai-codex/gpt-5.4",
+      },
+      sessionEntry: {
+        sessionId: "abc",
+        updatedAt: 0,
+      },
+      sessionKey: "agent:main:main",
+      queue: { mode: "collect", depth: 0 },
+    });
+
+    expect(normalizeTestText(text)).toContain("Text: low");
   });
 
   it("notes channel model overrides in status output", () => {
