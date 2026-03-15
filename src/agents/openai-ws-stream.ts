@@ -41,6 +41,7 @@ import {
   type ResponseObject,
 } from "./openai-ws-connection.js";
 import { log } from "./pi-embedded-runner/logger.js";
+import { resolveOpenAITextVerbosity } from "./pi-embedded-runner/openai-stream-wrappers.js";
 import {
   buildAssistantMessage,
   buildAssistantMessageWithZeroUsage,
@@ -107,17 +108,6 @@ function toNonEmptyString(value: unknown): string | null {
   }
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
-}
-
-function normalizeOpenAITextVerbosity(value: unknown): "low" | "medium" | "high" | undefined {
-  if (typeof value !== "string") {
-    return undefined;
-  }
-  const normalized = value.trim().toLowerCase();
-  if (normalized === "low" || normalized === "medium" || normalized === "high") {
-    return normalized;
-  }
-  return undefined;
 }
 
 /** Convert pi-ai content (string | ContentPart[]) to plain text. */
@@ -601,8 +591,8 @@ export function createOpenAIWebSocketStreamFn(
         }
         extraParams.reasoning = reasoning;
       }
-      const textVerbosity = normalizeOpenAITextVerbosity(
-        streamOpts?.textVerbosity ?? streamOpts?.text_verbosity,
+      const textVerbosity = resolveOpenAITextVerbosity(
+        streamOpts as Record<string, unknown> | undefined,
       );
       if (textVerbosity !== undefined) {
         const existingText =
