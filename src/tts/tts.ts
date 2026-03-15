@@ -652,12 +652,17 @@ export async function textToSpeech(params: {
         const providerOverrides = allOverrides?.[provider] as
           | { model?: string; modelId?: string; voice?: string; voiceId?: string }
           | undefined;
+
+        // Get defaults from config when not overridden
+        const providerConfig = config[provider as keyof typeof config] as
+          | { model?: string; modelId?: string; voice?: string; voiceId?: string }
+          | undefined;
         const result = await pluginTtsProvider.textToSpeech({
           text: params.text,
-          model: providerOverrides?.model,
-          modelId: providerOverrides?.modelId,
-          voice: providerOverrides?.voice,
-          voiceId: providerOverrides?.voiceId,
+          model: providerOverrides?.model ?? providerConfig?.model,
+          modelId: providerOverrides?.modelId ?? providerConfig?.modelId,
+          voice: providerOverrides?.voice ?? providerConfig?.voice,
+          voiceId: providerOverrides?.voiceId ?? providerConfig?.voiceId,
           apiKey,
           headers,
           fetchFn,
@@ -877,12 +882,14 @@ export async function textToSpeechTelephony(params: {
         const fetchFn = resolveProxyFetchFromEnv();
         const headers = resolveTtsProviderHeaders(params.cfg, provider);
         const providerConfig = config[provider as keyof typeof config] as
-          | { model?: string; voice?: string }
+          | { model?: string; modelId?: string; voice?: string; voiceId?: string }
           | undefined;
         const result = await pluginTtsProvider.textToSpeech({
           text: params.text,
           model: providerConfig?.model,
+          modelId: providerConfig?.modelId,
           voice: providerConfig?.voice,
+          voiceId: providerConfig?.voiceId,
           apiKey,
           headers,
           fetchFn,

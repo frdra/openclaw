@@ -302,6 +302,7 @@ export type ProviderPlugin = {
     fileName: string;
     mime?: string;
     model?: string;
+    prompt?: string;
     apiKey: string;
     baseUrl?: string;
     headers?: Record<string, string>;

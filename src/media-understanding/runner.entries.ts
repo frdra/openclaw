@@ -430,6 +430,7 @@ export async function runProviderEntry(params: {
     throw new Error(`Provider entry missing provider for ${capability}`);
   }
   const providerId = normalizeMediaProviderId(providerIdRaw);
+  const fetchFn = resolveProxyFetchFromEnv();
   const { maxBytes, maxChars, timeoutMs, prompt } = resolveEntryRunOptions({
     capability,
     entry,
@@ -491,6 +492,7 @@ export async function runProviderEntry(params: {
           apiKey?: string;
           baseUrl?: string;
           headers?: Record<string, string>;
+          fetchFn?: typeof fetch;
         }) => Promise<{ text: string; model?: string }>
       )({
         buffer: media.buffer,
@@ -506,6 +508,7 @@ export async function runProviderEntry(params: {
         apiKey: imageAuth.apiKeys[0] ?? "",
         baseUrl: imageAuth.baseUrl,
         headers: imageAuth.headers,
+        fetchFn,
       });
     } else {
       // Built-in provider uses cfg
@@ -539,10 +542,6 @@ export async function runProviderEntry(params: {
   if (!provider) {
     throw new Error(`Media provider not available: ${providerId}`);
   }
-
-  // Resolve proxy-aware fetch from env vars (HTTPS_PROXY, HTTP_PROXY, etc.)
-  // so provider HTTP calls are routed through the proxy when configured.
-  const fetchFn = resolveProxyFetchFromEnv();
 
   if (capability === "audio") {
     if (!provider.transcribeAudio) {
