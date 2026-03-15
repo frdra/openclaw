@@ -455,9 +455,89 @@ function validateConfigObjectWithPluginsBase(
     config.agents?.defaults?.heartbeat?.target,
     "agents.defaults.heartbeat.target",
   );
+
+  const knownMemoryProviders = new Set([
+    "openai",
+    "local",
+    "gemini",
+    "voyage",
+    "mistral",
+    "ollama",
+  ]);
+  const knownMemoryFallbacks = new Set([...knownMemoryProviders, "none"]);
+
+  const getKnownPluginIds = (): Set<string> => {
+    const loadedPluginIds = ensureKnownIds();
+    const normalized = ensureNormalizedPlugins();
+    const configPluginIds = new Set<string>();
+    if (normalized.entries) {
+      for (const pluginId of Object.keys(normalized.entries)) {
+        configPluginIds.add(pluginId);
+      }
+    }
+    return new Set([...loadedPluginIds, ...configPluginIds]);
+  };
+
+  const validateMemorySearchProvider = (
+    provider: string | undefined,
+    path: string,
+    knownPluginIds: Set<string>,
+  ) => {
+    if (typeof provider !== "string") {
+      return;
+    }
+    if (knownMemoryProviders.has(provider) || knownPluginIds.has(provider)) {
+      return;
+    }
+    issues.push({ path, message: `unknown memorySearch provider: ${provider}` });
+  };
+
+  const validateMemorySearchFallback = (
+    fallback: string | undefined,
+    path: string,
+    knownPluginIds: Set<string>,
+  ) => {
+    if (typeof fallback !== "string") {
+      return;
+    }
+    if (knownMemoryFallbacks.has(fallback) || knownPluginIds.has(fallback)) {
+      return;
+    }
+    issues.push({ path, message: `unknown memorySearch fallback: ${fallback}` });
+  };
+
+  const defaultMemorySearch = config.agents?.defaults?.memorySearch;
+  if (defaultMemorySearch) {
+    const knownPluginIds = getKnownPluginIds();
+    validateMemorySearchProvider(
+      defaultMemorySearch.provider,
+      "agents.defaults.memorySearch.provider",
+      knownPluginIds,
+    );
+    validateMemorySearchFallback(
+      defaultMemorySearch.fallback,
+      "agents.defaults.memorySearch.fallback",
+      knownPluginIds,
+    );
+  }
+
   if (Array.isArray(config.agents?.list)) {
     for (const [index, entry] of config.agents.list.entries()) {
       validateHeartbeatTarget(entry?.heartbeat?.target, `agents.list.${index}.heartbeat.target`);
+      const memorySearch = entry?.memorySearch;
+      if (memorySearch) {
+        const knownPluginIds = getKnownPluginIds();
+        validateMemorySearchProvider(
+          memorySearch.provider,
+          `agents.list.${index}.memorySearch.provider`,
+          knownPluginIds,
+        );
+        validateMemorySearchFallback(
+          memorySearch.fallback,
+          `agents.list.${index}.memorySearch.fallback`,
+          knownPluginIds,
+        );
+      }
     }
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateConfigObject } from "./config.js";
+import { validateConfigObject, validateConfigObjectWithPlugins } from "./config.js";
 
 describe("config schema regressions", () => {
   it("accepts nested telegram groupPolicy overrides", () => {
@@ -48,6 +48,59 @@ describe("config schema regressions", () => {
       },
     });
 
+    expect(res.ok).toBe(true);
+  });
+
+  it('rejects memorySearch provider typo "olama" (should be "ollama")', () => {
+    const res = validateConfigObjectWithPlugins({
+      agents: {
+        defaults: {
+          memorySearch: {
+            provider: "olama",
+          },
+        },
+      },
+    });
+
+    expect(res.ok).toBe(false);
+  });
+
+  it('rejects memorySearch fallback typo "ollma" (should be "ollama")', () => {
+    const res = validateConfigObjectWithPlugins({
+      agents: {
+        defaults: {
+          memorySearch: {
+            fallback: "ollma",
+          },
+        },
+      },
+    });
+
+    expect(res.ok).toBe(false);
+  });
+
+  it("accepts custom plugin provider ID in memorySearch provider (plugin registered)", () => {
+    // Use validateConfigObjectWithPlugins and register a plugin with matching ID
+    const res = validateConfigObjectWithPlugins({
+      agents: {
+        defaults: {
+          memorySearch: {
+            provider: "my-custom-embedding-plugin",
+          },
+        },
+      },
+      plugins: {
+        entries: {
+          "my-custom-embedding-plugin": {
+            enabled: true,
+          },
+        },
+      },
+    });
+
+    if (!res.ok) {
+      console.log("Validation issues:", JSON.stringify(res.issues, null, 2));
+    }
     expect(res.ok).toBe(true);
   });
 
