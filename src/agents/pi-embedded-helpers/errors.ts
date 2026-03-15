@@ -428,6 +428,15 @@ export function classifyFailoverReasonFromHttpStatus(
   if (status === 502 || status === 504) {
     return "timeout";
   }
+  if (status === 500) {
+    if (message && isRateLimitErrorMessage(message)) {
+      return "rate_limit";
+    }
+    if (message && isOverloadedErrorMessage(message)) {
+      return "overloaded";
+    }
+    return "timeout";
+  }
   if (status === 529) {
     return "overloaded";
   }
