@@ -87,10 +87,13 @@ export function buildMediaUnderstandingRegistry(
     const merged = existing
       ? {
           ...existing,
-          ...provider,
-          capabilities: provider.capabilities
-            ? [...new Set([...(existing.capabilities || []), ...provider.capabilities])]
-            : existing.capabilities,
+          // Only override with plugin methods that are actually defined
+          ...(provider.capabilities !== undefined && { capabilities: provider.capabilities }),
+          ...(provider.transcribeAudio !== undefined && {
+            transcribeAudio: provider.transcribeAudio,
+          }),
+          ...(provider.describeImage !== undefined && { describeImage: provider.describeImage }),
+          ...(provider.describeVideo !== undefined && { describeVideo: provider.describeVideo }),
         }
       : provider;
     registry.set(normalizedKey, merged);
