@@ -255,9 +255,19 @@ function renderContextNotice(
   session: GatewaySessionRow | undefined,
   defaultContextTokens: number | null,
 ) {
-  const used = session?.inputTokens ?? 0;
   const limit = session?.contextTokens ?? defaultContextTokens ?? 0;
-  if (!used || !limit) {
+  if (!limit) {
+    return nothing;
+  }
+
+  // Prefer totalTokens (per-turn snapshot) when marked fresh — it reflects
+  // the actual current context size, not the cumulative sum across all turns.
+  // When totalTokensFresh===false the snapshot is stale/missing; fall back to
+  // inputTokens capped at the context window so the ratio never exceeds 1.
+  const isFresh = session?.totalTokensFresh !== false;
+  const used = isFresh ? (session?.totalTokens ?? 0) : Math.min(session?.inputTokens ?? 0, limit);
+
+  if (!used) {
     return nothing;
   }
   const ratio = used / limit;
